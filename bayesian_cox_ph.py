@@ -216,7 +216,8 @@ def summary_plots(
     predictor_cols: tuple[str, ...],
     inference_data: az.InferenceData,
     output_dir: str | Path | None = None,
-    tag: str | None = None
+    tag: str | None = None,
+    color: str | None = "tab:blue"
 ) -> tuple[Path, ...]:
     """Create and save posterior, hazard, survival, and fit-diagnostic plots."""
     plot_dir = (
@@ -283,6 +284,7 @@ def summary_plots(
         ref_val=0,
         figsize=(14, 10),
         show=False,
+        color=color
     )
     save_figure(plt.gcf(), f"posterior_log_hazard_ratios{f'_{tag}' if tag else ''}.png")
 
@@ -299,6 +301,7 @@ def summary_plots(
         xerr=np.vstack((medians - lower, upper - medians)),
         fmt="o",
         capsize=3,
+        color=color
     )
     axis.axvline(1, color="black", linestyle="--", linewidth=1)
     axis.set_xscale("log")
@@ -332,6 +335,7 @@ def summary_plots(
         np.append(hazard_quantiles[1], hazard_quantiles[1, -1]),
         where="post",
         label="Posterior median",
+        color=color
     )
     axis.fill_between(
         interval_edges,
@@ -340,6 +344,7 @@ def summary_plots(
         step="post",
         alpha=0.25,
         label="95% credible interval",
+        color=color
     )
     axis.set_xlabel("RFS time")
     axis.set_ylabel("Baseline hazard per time unit")
@@ -360,13 +365,14 @@ def summary_plots(
         cumulative_hazard_draws, [0.025, 0.5, 0.975], axis=0
     )
     figure, axis = plt.subplots(figsize=(10, 5))
-    axis.plot(interval_edges, cumulative_quantiles[1], label="Posterior median")
+    axis.plot(interval_edges, cumulative_quantiles[1], label="Posterior median", color=color)
     axis.fill_between(
         interval_edges,
         cumulative_quantiles[0],
         cumulative_quantiles[2],
         alpha=0.25,
         label="95% credible interval",
+        color=color
     )
     axis.set_xlabel("RFS time")
     axis.set_ylabel("Cumulative baseline hazard")
@@ -396,13 +402,14 @@ def summary_plots(
     # ---------------------------------------------/
 
     figure, axis = plt.subplots(figsize=(10, 5))
-    axis.plot(interval_edges, survival_quantiles[1], label="Posterior median")
+    axis.plot(interval_edges, survival_quantiles[1], label="Posterior median", color=color)
     axis.fill_between(
         interval_edges,
         survival_quantiles[0],
         survival_quantiles[2],
         alpha=0.25,
         label="95% credible interval",
+        color=color
     )
 
     # ---------------------------------------------\
@@ -472,44 +479,6 @@ def comparison_plots(
         .values.reshape(-1, stageI_n_intervals)
     )
 
-    # Exponentiated coefficients are hazard ratios; 1 is the no-effect value.
-    all_hr_summary = summarize_hazard_ratios(all_inference_data, all_predictor_cols)
-    figure, axis = plt.subplots(figsize=(10, max(5, 0.4 * all_n_predictors)))
-    all_positions = np.arange(all_n_predictors)
-    all_medians = all_hr_summary["median"].to_numpy()
-    all_lower = all_hr_summary["95% CrI lower"].to_numpy()
-    all_upper = all_hr_summary["95% CrI upper"].to_numpy()
-    axis.errorbar(
-        all_medians,
-        all_positions,
-        xerr=np.vstack((all_medians - all_lower, all_upper - all_medians)),
-        fmt="o",
-        capsize=3,
-        label="All patients",
-        alpha=0.7
-    )
-    stageI_hr_summary = summarize_hazard_ratios(stageI_inference_data, stageI_predictor_cols)
-    stageI_positions = np.arange(stageI_n_predictors)
-    stageI_medians = stageI_hr_summary["median"].to_numpy()
-    stageI_lower = stageI_hr_summary["95% CrI lower"].to_numpy()
-    stageI_upper = stageI_hr_summary["95% CrI upper"].to_numpy()
-    axis.errorbar(
-        stageI_medians,
-        stageI_positions,
-        xerr=np.vstack((stageI_medians - stageI_lower, stageI_upper - stageI_medians)),
-        fmt="o",
-        capsize=3,
-        label="Stage I patients",
-        alpha=0.7
-    )
-    axis.axvline(1, color="black", linestyle="--", linewidth=1)
-    axis.set_xscale("log")
-    axis.set_yticks(all_positions, all_predictor_cols)
-    axis.invert_yaxis()
-    axis.set_xlabel("Hazard ratio (log scale; points are posterior medians)")
-    axis.set_title("Posterior hazard ratios with 95% credible intervals comparison")
-    save_figure(figure, f"hazard_ratio_forest_comparison.png")
-
     all_interval_edges = np.append(
         all_interval_starts, all_interval_starts[-1] + INTERVAL_LENGTH
     )
@@ -528,13 +497,14 @@ def comparison_plots(
         all_cumulative_hazard_draws, [0.025, 0.5, 0.975], axis=0
     )
     figure, axis = plt.subplots(figsize=(10, 5))
-    axis.plot(all_interval_edges, all_cumulative_quantiles[1], label="Posterior median")
+    axis.plot(all_interval_edges, all_cumulative_quantiles[1], label="Posterior median", color="tab:blue")
     axis.fill_between(
         all_interval_edges,
         all_cumulative_quantiles[0],
         all_cumulative_quantiles[2],
         alpha=0.25,
         label="95% credible interval for all patients",
+        color="tab:blue"
     )
 
     stageI_cumulative_hazard_draws = np.concatenate(
@@ -547,13 +517,14 @@ def comparison_plots(
     stageI_cumulative_quantiles = np.quantile(
         stageI_cumulative_hazard_draws, [0.025, 0.5, 0.975], axis=0
     )
-    axis.plot(stageI_interval_edges, stageI_cumulative_quantiles[1], label="Posterior median")
+    axis.plot(stageI_interval_edges, stageI_cumulative_quantiles[1], label="Posterior median", color="tab:orange")
     axis.fill_between(
         stageI_interval_edges,
         stageI_cumulative_quantiles[0],
         stageI_cumulative_quantiles[2],
         alpha=0.25,
         label="95% credible interval for stage I patients",
+        color="tab:orange"
     )
     axis.set_xlabel("RFS time")
     axis.set_ylabel("Cumulative baseline hazard")
@@ -564,24 +535,26 @@ def comparison_plots(
     all_survival_draws = np.exp(-all_cumulative_hazard_draws)
     all_survival_quantiles = np.quantile(all_survival_draws, [0.025, 0.5, 0.975], axis=0)
     figure, axis = plt.subplots(figsize=(10, 5))
-    axis.plot(all_interval_edges, all_survival_quantiles[1], label="Posterior median")
+    axis.plot(all_interval_edges, all_survival_quantiles[1], label="Posterior median", color="tab:blue")
     axis.fill_between(
         all_interval_edges,
         all_survival_quantiles[0],
         all_survival_quantiles[2],
         alpha=0.25,
         label="95% credible interval for all patients",
+        color="tab:blue"
     )
 
     stageI_survival_draws = np.exp(-stageI_cumulative_hazard_draws)
     stageI_survival_quantiles = np.quantile(stageI_survival_draws, [0.025, 0.5, 0.975], axis=0)
-    axis.plot(stageI_interval_edges, stageI_survival_quantiles[1], label="Posterior median")
+    axis.plot(stageI_interval_edges, stageI_survival_quantiles[1], label="Posterior median", color="tab:orange")
     axis.fill_between(
         stageI_interval_edges,
         stageI_survival_quantiles[0],
         stageI_survival_quantiles[2],
         alpha=0.25,
         label="95% credible interval for stage I patients",
+        color="tab:orange"
     )
 
     axis.set_ylim(0, 1)
@@ -641,7 +614,7 @@ if __name__ == "__main__":
     print("\nHazard ratios (relative to reference categories):")
     print(summarize_hazard_ratios(stageI_inference_data, stageI_predictor_cols).round(3))
 
-    plot_paths = summary_plots(stageI_patient_data, STAGEI_PREDICTOR_COLS, stageI_inference_data, tag="stageI_patients")
+    plot_paths = summary_plots(stageI_patient_data, STAGEI_PREDICTOR_COLS, stageI_inference_data, tag="stageI_patients", color="tab:orange")
     print(f"\nSaved {len(plot_paths)} diagnostic plots to {plot_paths[0].parent}:")
     for path in plot_paths:
         print(f"  {path.name}")
