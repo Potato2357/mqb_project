@@ -14,6 +14,10 @@ For supervised learning, we used 5 models (neural net cox, random survival fores
 
 For the Bayesian analysis, we build a Bayesian Cox proportional hazards model using PyMC. We treat patients with no recurrence as being right-censored. We use normal priors for the predictor, and a log normal prior for the baseline hazard. Posterior estimates are summarized as hazard ratios with credible intervals, alongside uncertainty in the baseline hazard.
 
+## Directory structure
+
+This directory contains scripts from the 2 arms (supervised learning, Bayesian linear cox PH regression). The scripts for the supervised learning arm needs to be run in the order of: clinical_only_data.py --> rfs_hparam_search.py -->summarize_results.py --> model_feature_importance.py. The script for the Bayesian arm is: bbayesian_cox_ph.py
+
 ## Pseudocode (bayesian model)
 - Prepare data by pulling out the predictors’ columns and standardising and centering the values.
 - Partition the time range in question into intervals for the Cox model
